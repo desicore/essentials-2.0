@@ -28,14 +28,6 @@ export const StopIcon = ({ size = 16 }: { size?: number }) => (
   </svg>
 )
 
-export const SpeakerIcon = ({ size = 16 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M2.5 6.2h2.3L8 3.5v9L4.8 9.8H2.5z" />
-    <path d="M10.5 5.8a3.2 3.2 0 0 1 0 4.4" />
-    <path d="M12.3 4a5.6 5.6 0 0 1 0 8" />
-  </svg>
-)
-
 export const CloseIcon = ({ size = 18 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
     <path d="M4 4l10 10M14 4L4 14" />
@@ -136,27 +128,19 @@ export function SpeakerChip({
   return <span className="chip">{inner}</span>
 }
 
-/* ---------- play button shared by lines and clips ---------- */
+/* ---------- clip play button (Name speakers modal) ---------- */
 
-export function PlayButton({
-  audio,
-  req,
-  variant,
-}: {
-  audio: AudioController
-  req: PlayRequest
-  variant: 'line' | 'clip'
-}) {
+export function PlayButton({ audio, req }: { audio: AudioController; req: PlayRequest }) {
   const playing = audio.current?.key === req.key
   return (
     <button
       type="button"
-      className={cls('play-btn', `play-btn-${variant}`, playing && 'is-playing')}
-      aria-label={playing ? 'Stop' : variant === 'line' ? 'Read this line aloud' : 'Play clip'}
-      title={playing ? 'Stop' : variant === 'line' ? 'Read this line aloud' : 'Play clip'}
+      className={cls('play-btn', 'play-btn-clip', playing && 'is-playing')}
+      aria-label={playing ? 'Stop' : 'Play clip'}
+      title={playing ? 'Stop' : 'Play clip'}
       onClick={() => (playing ? audio.stop() : audio.play(req))}
     >
-      {playing ? <StopIcon size={variant === 'clip' ? 16 : 14} /> : variant === 'line' ? <SpeakerIcon /> : <PlayIcon />}
+      {playing ? <StopIcon size={16} /> : <PlayIcon />}
     </button>
   )
 }

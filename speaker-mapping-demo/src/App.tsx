@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LABELS, recording } from './data'
 import { useAudio } from './audio'
+import { useTranscriptPlayer } from './player'
 import { activeUtteranceId, displayName, emptyMapping, searchMatches } from './mapping'
 import type { Assignment, Label, Mapping, Mode, Utterance } from './types'
 import { SearchBar } from './components/SearchBar'
 import { DemoBar } from './components/DemoBar'
-import { ExportPreview } from './components/ExportPreview'
+import { Sidebar } from './components/Sidebar'
 import { NameSpeakersModal } from './components/NameSpeakersModal'
 import { Player } from './components/Player'
 import { Transcript } from './components/Transcript'
@@ -18,9 +19,9 @@ export default function App() {
   const [flash, setFlash] = useState<{ labels: Label[]; token: number } | null>(null)
   const [query, setQuery] = useState('')
   const [matchIndex, setMatchIndex] = useState(0)
-  const [time, setTime] = useState(0)
-  const [playing, setPlaying] = useState(false)
   const audio = useAudio()
+  const player = useTranscriptPlayer()
+  const { time, playing } = player
   const flashTimer = useRef<number | undefined>(undefined)
   const flashToken = useRef(0)
   const mappingRef = useRef(mapping)
@@ -42,26 +43,48 @@ export default function App() {
   const assign = (label: Label, a: Assignment | null) =>
     applyMapping({ ...mapping, [label]: a })
 
-  // Fake player clock.
+  // One sound at a time: a modal clip pauses the main player, Play stops any clip.
+  const clipAudio = useMemo(
+    () => ({
+      ...audio,
+      play: (req: Parameters<typeof audio.play>[0]) => {
+        player.pause()
+        audio.play(req)
+      },
+    }),
+    [audio, player.pause],
+  )
+  const togglePlay = () => {
+    if (!playing) audio.stop()
+    player.toggle()
+  }
+  const jump = (seconds: number) => {
+    audio.stop()
+    player.seek(seconds, { play: true })
+  }
+
+  // Space plays and pauses. It keeps its own job in text fields, dialogs and on
+  // buttons (the timestamp buttons are part of the transcript, so they toggle).
   useEffect(() => {
-    if (!playing) return
-    const id = window.setInterval(() => {
-      setTime((t) => {
-        const next = t + 0.25
-        if (next >= recording.durationSeconds) {
-          setPlaying(false)
-          return recording.durationSeconds
-        }
-        return next
-      })
-    }, 250)
-    return () => window.clearInterval(id)
-  }, [playing])
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' && e.key !== ' ') return
+      const t = e.target as HTMLElement | null
+      if (t?.closest('input:not([type="range"]), textarea, select, [contenteditable], [role="dialog"]')) return
+      if (t?.closest('button, a, [role="radio"], [role="switch"]') && !t.closest('.ts')) return
+      if (modalOpen) return
+      e.preventDefault()
+      if (e.type === 'keydown' && !e.repeat) togglePlay()
+    }
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('keyup', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keyup', onKey)
+    }
+  })
 
   const activeId = activeUtteranceId(time)
   const named = LABELS.filter((l) => mapping[l]).length
-
-  const seek = (seconds: number) => setTime(seconds)
 
   // Transcript search (REQ-038).
   const matches = useMemo(() => searchMatches(query, mapping), [query, mapping])
@@ -75,7 +98,7 @@ export default function App() {
     const k = ((index % list.length) + list.length) % list.length
     const u = list[k]
     setMatchIndex(k)
-    seek(u.start)
+    player.seek(u.start)
     document
       .querySelector<HTMLElement>(`[data-line="${u.id}"]`)
       ?.scrollIntoView({ block: 'center', behavior: 'smooth' })
@@ -103,27 +126,29 @@ export default function App() {
           <span aria-hidden="true">›</span>
           <span className="breadcrumb-current">{recording.title}</span>
         </nav>
-        <h1>{recording.title}</h1>
-        <dl className="meta">
-          <div>
-            <dt>Event</dt>
-            <dd>{recording.event}</dd>
-          </div>
-          <div>
-            <dt>Room</dt>
-            <dd>{recording.room}</dd>
-          </div>
-          <div>
-            <dt>Date</dt>
-            <dd>
-              {recording.date}, {recording.time}
-            </dd>
-          </div>
-          <div>
-            <dt>Length</dt>
-            <dd>about 8 min</dd>
-          </div>
-        </dl>
+        <div className="page-title-row">
+          <h1>{recording.title}</h1>
+          <dl className="meta">
+            <div>
+              <dt>Event</dt>
+              <dd>{recording.event}</dd>
+            </div>
+            <div>
+              <dt>Room</dt>
+              <dd>{recording.room}</dd>
+            </div>
+            <div>
+              <dt>Date</dt>
+              <dd>
+                {recording.date}, {recording.time}
+              </dd>
+            </div>
+            <div>
+              <dt>Length</dt>
+              <dd>about 8 min</dd>
+            </div>
+          </dl>
+        </div>
       </header>
 
       <main className="main">
@@ -133,12 +158,8 @@ export default function App() {
             playing={playing}
             activeId={activeId}
             mapping={mapping}
-            reveal={reveal}
-            onToggle={() => {
-              if (!playing && time >= recording.durationSeconds) setTime(0)
-              setPlaying((p) => !p)
-            }}
-            onScrub={seek}
+            onToggle={togglePlay}
+            onScrub={(t) => player.seek(t)}
           />
 
           <div className="card transcript-card">
@@ -149,7 +170,14 @@ export default function App() {
                   {named} of {LABELS.length} speakers named
                 </span>
                 {mode === 'B' ? (
-                  <button type="button" className="btn btn-primary" onClick={() => setModalOpen(true)}>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => {
+                      player.pause()
+                      setModalOpen(true)
+                    }}
+                  >
                     Name speakers
                   </button>
                 ) : (
@@ -172,16 +200,14 @@ export default function App() {
               mode={mode}
               reveal={reveal}
               activeId={activeId}
-              follow={playing}
-              audio={audio}
-              onSeek={seek}
+              onJump={jump}
               onAssign={assign}
             />
           </div>
         </section>
 
         <aside className="right">
-          <ExportPreview mapping={mapping} flash={flash} />
+          <Sidebar mapping={mapping} reveal={reveal} flash={flash} />
         </aside>
       </main>
 
@@ -189,7 +215,7 @@ export default function App() {
         <NameSpeakersModal
           initial={mapping}
           reveal={reveal}
-          audio={audio}
+          audio={clipAudio}
           onSave={(m) => {
             applyMapping(m)
             setModalOpen(false)

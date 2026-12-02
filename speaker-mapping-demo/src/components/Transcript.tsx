@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { utterances } from '../data'
 import { escapeRegExp, linesFor, mmss } from '../mapping'
-import type { AudioController } from '../audio'
 import type { Assignment, Label, Mapping, Mode } from '../types'
 import { Popover, PersonPanel } from './PersonPanel'
-import { PlayButton, SpeakerChip, cls } from './ui'
+import { SpeakerChip, cls } from './ui'
 
 /** Wrap every case-insensitive occurrence of the query in <mark>. */
 function highlight(text: string, query: string, current: boolean): ReactNode {
@@ -30,9 +29,7 @@ export function Transcript({
   mode,
   reveal,
   activeId,
-  follow,
-  audio,
-  onSeek,
+  onJump,
   onAssign,
 }: {
   query: string
@@ -42,10 +39,8 @@ export function Transcript({
   mode: Mode
   reveal: boolean
   activeId: string | null
-  /** Scroll the active line into view (while the player runs). */
-  follow: boolean
-  audio: AudioController
-  onSeek: (seconds: number) => void
+  /** Jump to a line's start and play from there. */
+  onJump: (seconds: number) => void
   onAssign: (label: Label, a: Assignment | null) => void
 }) {
   const [open, setOpen] = useState<{ label: Label; anchor: HTMLElement } | null>(null)
@@ -57,11 +52,18 @@ export function Transcript({
   }, [mode])
 
   useEffect(() => {
-    if (!follow || !activeId) return
+    if (!activeId) return
     scroller.current
       ?.querySelector<HTMLElement>(`[data-line="${activeId}"]`)
       ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-  }, [activeId, follow])
+  }, [activeId])
+
+  /** A click on a line jumps there, unless the user was selecting text or used the chip popover. */
+  const clickLine = (e: React.MouseEvent, start: number) => {
+    if (window.getSelection()?.toString()) return
+    if (mode === 'A' && (e.target as HTMLElement).closest('.chip')) return
+    onJump(start)
+  }
 
   return (
     <div className="transcript-scroll" ref={scroller}>
@@ -78,14 +80,13 @@ export function Transcript({
               matchIds.has(u.id) && 'is-match',
               currentMatchId === u.id && 'is-current-match',
               activeId === u.id && 'is-active',
-              audio.current?.key === `line:${u.id}` && 'is-speaking',
             )}
+            onClick={(e) => clickLine(e, u.start)}
           >
             <button
               type="button"
               className="ts"
-              title="Jump the player to this line"
-              onClick={() => onSeek(u.start)}
+              title="Play from this line"
             >
               {mmss(u.start)}
             </button>
@@ -104,16 +105,6 @@ export function Transcript({
               )}
               <p className="line-text">{highlight(u.text, query, currentMatchId === u.id)}</p>
             </div>
-            <PlayButton
-              audio={audio}
-              variant="line"
-              req={{
-                key: `line:${u.id}`,
-                label: u.speakerLabel,
-                text: u.text,
-                duration: u.end - u.start,
-              }}
-            />
           </div>
         )
       })}

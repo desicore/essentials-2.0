@@ -198,7 +198,6 @@ export function NameSpeakersModal({
                           <div className="clip-head">
                             <PlayButton
                               audio={audio}
-                              variant="clip"
                               req={{ key, label, text: c.text, duration: c.end - c.start }}
                             />
                             <span className="clip-range">

@@ -18,6 +18,30 @@ Read @wireframe-benchmark/reviews/12-02-speaker-mapping-demo.md. Apply "Shared r
 Read @wireframe-benchmark/reviews/12-02-speaker-mapping-demo.md. Apply "Shared rules", then run ONLY section "B2 · Extras".
 ```
 
+**F1 · Voices and transcript height** (after Claude's review of B1 + B2) — Claude Sonnet 5.5 · Medium
+
+```
+Read @wireframe-benchmark/reviews/12-02-speaker-mapping-demo.md. Apply "Shared rules", then run ONLY section "F1 · Voices and transcript height".
+```
+
+**F2 · Pre-rendered audio** (after downloading the Premium voices) — Claude Sonnet 5.5 · High
+
+```
+Read @wireframe-benchmark/reviews/12-02-speaker-mapping-demo.md. Apply "Shared rules", then run ONLY section "F2 · Pre-rendered audio".
+```
+
+**F3 · One continuous player** (after F2 has finished) — Claude Sonnet 5.5 · High
+
+```
+Read @wireframe-benchmark/reviews/12-02-speaker-mapping-demo.md. Apply "Shared rules", then run ONLY section "F3 · One continuous player".
+```
+
+**F4 · Audio quality** (optional, after F3) — Claude Sonnet 5.5 · Medium
+
+```
+Read @wireframe-benchmark/reviews/12-02-speaker-mapping-demo.md. Apply "Shared rules", then run ONLY section "F4 · Audio quality".
+```
+
 Start it yourself any time with:
 
 ```
@@ -138,6 +162,103 @@ Assumes: Shared rules from this file, and B1 is built in `speaker-mapping-demo/`
 1. The downloaded .docx opens and shows mapped names after a mapping, and "Speaker n" for unmapped labels.
 2. Searching "lactate" finds the right lines, the counter and up/down work, and the player time follows.
 3. All B1 checks still pass; `npm run build` passes; no console errors.
+
+---
+
+## F1 · Voices and transcript height
+
+Assumes: Shared rules from this file, and B1 + B2 are built in `speaker-mapping-demo/`. Change only `src/audio.ts`, `src/components/Player.tsx`, `src/App.tsx` and `src/styles.css`. Keep everything else as it is; it passed review.
+
+1. **Human voices only.** On this Mac, Speaker 4 gets the voice "Fred" with pitch 0.6, which sounds like a robot, and the fallback can pick novelty voices. In `src/audio.ts`:
+   - `VOICE_PREFS['Speaker 4']` becomes `['Rishi', 'Reed', 'Eddy', 'Alex', 'Tom', 'Aaron']` (no Fred).
+   - Add a denylist that the preference lookup and the fallback both skip: Albert, Bad News, Bahh, Bells, Boing, Bubbles, Cellos, Fred, Good News, Grandma, Grandpa, Jester, Junior, Kathy, Organ, Ralph, Superstar, Trinoids, Whisper, Wobble, Zarvox (match by `name.startsWith`).
+   - Keep pitch between 0.9 and 1.1 and rate between 0.95 and 1.05 for every label (the voices already differ).
+2. **More transcript on screen.** At 1280 × 800 the transcript shows only about two lines under the player. Make the player row compact: one bar about 64 px high with the play button, scrubber and time, and the "Current line" text (one line, ellipsis) inside the same bar. Drop the 16:9 grey box. The transcript gets the freed height.
+
+### Acceptance checks
+
+1. In the browser console, `speechSynthesis.getVoices()` on this Mac gives Speaker 1 Samantha, Speaker 2 Daniel, Speaker 3 Karen, Speaker 4 Rishi; no denylisted voice can be chosen.
+2. At 1280 × 800 the transcript shows at least 5 lines without scrolling the page; at 1440 × 900 at least 7.
+3. Timestamp click, Play/Pause, scrubbing and search still move the player time; all B1 and B2 checks still pass; `npm run build` passes; no console errors.
+
+---
+
+## F2 · Pre-rendered audio
+
+Assumes: Shared rules from this file, and B1, B2 and F1 are built in `speaker-mapping-demo/`. Daniel has downloaded Apple's Premium English (US) voices on this Mac. Keep the UI as it is; only the sound source changes.
+
+**Goal.** Live browser speech sounds robotic. Render every utterance once into a local audio file with the macOS `say` command and Apple's Premium voices, then play those files in the demo. The demo then sounds the same in any browser.
+
+1. **Render script.** Add `scripts/render-audio.mjs` and the npm script `"audio": "node scripts/render-audio.mjs"`.
+   - It reads the utterances from `src/data.ts` (Node 26 can import a `.ts` file that only uses `import type`; if that fails, move the utterance data to a JSON file and have `data.ts` import it).
+   - Voices: list them with `say -v '?'`, keep only names that contain `(Premium)` (fall back to `(Enhanced)` if there are no Premium voices; fail with a clear message if there are neither). Choose a **female** voice for Speaker 1 and Speaker 3 and a **male** voice for Speaker 2 and Speaker 4, four different voices. Prefer, in order: female Ava, Zoe, Allison, Samantha; male Evan, Nathan, Tom, Alex. Allow an override in `scripts/voices.json` (`{ "Speaker 1": "Ava (Premium)", … }`). Print the chosen voice per speaker.
+   - For each utterance: `say -v "<voice>" -o <tmp>.aiff "<text>"`, then `afconvert -f m4af -d aac <tmp>.aiff public/audio/<id>.m4a`. Chrome cannot play AIFF, so the output must be AAC `.m4a`. Delete the temp files.
+   - Also write `public/audio/manifest.json`: per utterance id, the file and its real length in seconds (from `afinfo`), plus the voice per speaker.
+   - Run it once and keep the generated files in `public/audio/`.
+2. **Playback.** In `src/audio.ts`, play `/audio/<id>.m4a` with an `HTMLAudioElement` for both transcript lines and modal clips. Keep the current API (`play`, `stop`, `current`), the "one sound at a time" rule and the progress bar, but drive the progress from the real audio (`currentTime / duration`, or the manifest length), not from the data's start/end. If a file is missing or fails to load, fall back to the existing `speechSynthesis` code.
+3. Timestamps, clip ranges and talk times in the UI stay as they are (they come from the data, like a real recording).
+
+### Acceptance checks
+
+1. `npm run audio` prints four different Premium voices (two female, two male) and creates 34 `.m4a` files plus `manifest.json` in `public/audio/`.
+2. In Chrome, a transcript line's play icon and every modal clip play the rendered file (Network tab shows `/audio/<id>.m4a`), with no `speechSynthesis` call.
+3. Starting a second clip stops the first; the progress bar ends when the audio ends; Stop works.
+4. Renaming one file in `public/audio/` makes that line fall back to browser speech without errors (then rename it back).
+5. All earlier checks still pass; `npm run build` passes; no console errors.
+
+---
+
+## F3 · One continuous player
+
+Assumes: Shared rules from this file, and B1, B2, F1 and F2 are built in `speaker-mapping-demo/` (rendered files in `public/audio/`, playback in `src/audio.ts`). The modal ("Name speakers") stays exactly as it is.
+
+**Goal.** The transcript should behave like a real recording: one player plays the whole conversation, and clicking a line jumps there. The per-line speaker icons go away, and the right column shrinks to a slim sidebar so the transcript gets the space.
+
+1. **Lock the voices.** Create `scripts/voices.json` with `{ "Speaker 1": "Ava (Premium)", "Speaker 2": "Evan (Enhanced)", "Speaker 3": "Zoe (Premium)", "Speaker 4": "Jamie (Premium)" }` so a re-run of `npm run audio` gives the same voices. Do not re-render now.
+2. **Remove the play icon** at the end of every transcript line (the speaker/volume icon button). Keep the clip play buttons in the modal.
+3. **Play the whole transcript.** The Play button in the player bar plays the utterances in order, starting with the line at the current time, each from its rendered file (fall back to browser speech if a file fails), with about 0.4 s of silence between lines. It stops after the last line.
+   - Clock: while a line plays, the time is `line.start + elapsed`, never past the next line's start; when the next line begins, the time moves to its `start`. The scrubber, the time display, the highlighted line and the auto-scroll follow this clock.
+   - Pause keeps the position; Play resumes from the same point in the same line.
+   - The Space key toggles play/pause when the focus is not in a text field.
+4. **Click to jump.** Clicking a line's timestamp or text jumps to that line's start and **plays from there** (the player keeps playing to the end until paused). Ignore the click if the user just selected text. The whole line gets a pointer cursor and a light hover background.
+   - Mode A: clicking the speaker chip still opens the person popover (no jump). Mode B: clicking the speaker chip jumps like the text does.
+   - Dragging the scrubber moves to the line at that time; if the player was playing, it continues from that line's start.
+   - Search (Enter, up/down) moves to the match; if the player was playing, it continues from there.
+5. **One sound at a time.** Playing a modal clip pauses the main player; opening the "Name speakers" modal pauses it too. Pressing Play stops any clip.
+6. **Slim right column.** The full Word export preview repeats the transcript and takes 40 % of the screen. Replace it with a sidebar about 340 px wide; the left column (player + transcript) takes the rest.
+   - **Card "Speakers":** one row per label in transcript order: colour dot, "Speaker 2", an arrow, then the mapped person (initials avatar + name) or a muted "Not named", and the talk time on the right ("1m 49s"). A row that changes flashes briefly, like the export lines did. With "Reveal answer" on, show the true name muted under each row.
+   - **Card "Word transcript":** one muted line "Includes timestamps, speaker names and the participants.", then a small sample in the export's own style (light page background, document font): the Participants line plus the first 3 utterances as `[00:00:05] Dr. Maya Thompson: …` (text cut to one line with an ellipsis). The sample updates live and flashes like before. Under it the "Download .docx" button, full width. The download and its content (B2) stay exactly as they are.
+   - Remove the old full-page preview component and its now-unused styles.
+
+### Acceptance checks
+
+1. No play icon on transcript lines; the modal clips still play.
+2. Play from 00:00 plays line 1, then line 2 in its own voice, and so on; the highlight and auto-scroll follow; the time display moves forward and jumps to each line's start.
+3. Pause, then Play, continues the same line from where it stopped.
+4. Clicking the text of the 06:36 line starts Speaker 4's line ("Same. Next time I'll say it…") and keeps playing into the next line.
+5. Mode A: clicking a speaker chip opens the popover and does not jump. Mode B: clicking a speaker chip jumps and plays.
+6. Opening the modal or playing a clip pauses the main player.
+7. The right column is about 340 px wide with the two cards and no full transcript. Mapping Speaker 2 to Jordan Lee (in A or B) updates and flashes the Speakers row, the Participants line and the sample line `[00:00:15] Jordan Lee: …`. The downloaded .docx still contains the whole transcript with mapped names.
+8. At 1280 × 800 the transcript lines are noticeably wider than before and show at least 6 lines; no horizontal scroll.
+9. All earlier checks still pass; `npm run build` passes; no console errors.
+
+---
+
+## F4 · Audio quality
+
+Assumes: Shared rules from this file, and F3 is built. Change only `scripts/render-audio.mjs`, then re-render. Nothing in `src/` changes.
+
+**Why.** The rendered files are 22 kHz mono AAC at about 32 kbps (`afinfo public/audio/u01.m4a`). That low bit rate makes the Premium voices sound thin and slightly robotic, most noticeably on Speaker 1 (Ava).
+
+1. Render at 48 kHz: `say -v "<voice>" --data-format=LEI16@48000 -o <tmp>.aiff -f <txt>`.
+2. Encode at 128 kbps: `afconvert -f m4af -d aac -b 128000 <tmp>.aiff public/audio/<id>.m4a`.
+3. Keep the voices from `scripts/voices.json`. Run `npm run audio` once; `manifest.json` gets the new lengths.
+
+### Acceptance checks
+
+1. `afinfo public/audio/u01.m4a` shows 48000 Hz and a bit rate around 128 kbps; all 34 files are re-rendered and `public/audio/` stays under 10 MB.
+2. The voices per speaker are unchanged (Ava, Evan, Zoe, Jamie).
+3. Playing from 00:00 still runs line by line; `npm run build` passes; no console errors.
 
 ---
 

@@ -1,0 +1,180 @@
+{
+  "voices": {
+    "Speaker 1": "Ava (Premium)",
+    "Speaker 2": "Evan (Enhanced)",
+    "Speaker 3": "Zoe (Premium)",
+    "Speaker 4": "Jamie (Premium)"
+  },
+  "utterances": {
+    "u01": {
+      "file": "u01.m4a",
+      "duration": 8.62,
+      "speakerLabel": "Speaker 1"
+    },
+    "u02": {
+      "file": "u02.m4a",
+      "duration": 6.83,
+      "speakerLabel": "Speaker 2"
+    },
+    "u03": {
+      "file": "u03.m4a",
+      "duration": 5.65,
+      "speakerLabel": "Speaker 3"
+    },
+    "u04": {
+      "file": "u04.m4a",
+      "duration": 8.2,
+      "speakerLabel": "Speaker 1"
+    },
+    "u05": {
+      "file": "u05.m4a",
+      "duration": 4.72,
+      "speakerLabel": "Speaker 1"
+    },
+    "u06": {
+      "file": "u06.m4a",
+      "duration": 10.14,
+      "speakerLabel": "Speaker 3"
+    },
+    "u07": {
+      "file": "u07.m4a",
+      "duration": 10.23,
+      "speakerLabel": "Speaker 2"
+    },
+    "u08": {
+      "file": "u08.m4a",
+      "duration": 5.68,
+      "speakerLabel": "Speaker 1"
+    },
+    "u09": {
+      "file": "u09.m4a",
+      "duration": 5.98,
+      "speakerLabel": "Speaker 1"
+    },
+    "u10": {
+      "file": "u10.m4a",
+      "duration": 8.29,
+      "speakerLabel": "Speaker 3"
+    },
+    "u11": {
+      "file": "u11.m4a",
+      "duration": 8.35,
+      "speakerLabel": "Speaker 2"
+    },
+    "u12": {
+      "file": "u12.m4a",
+      "duration": 4.69,
+      "speakerLabel": "Speaker 1"
+    },
+    "u13": {
+      "file": "u13.m4a",
+      "duration": 9.6,
+      "speakerLabel": "Speaker 3"
+    },
+    "u14": {
+      "file": "u14.m4a",
+      "duration": 6.92,
+      "speakerLabel": "Speaker 1"
+    },
+    "u15": {
+      "file": "u15.m4a",
+      "duration": 8.74,
+      "speakerLabel": "Speaker 2"
+    },
+    "u16": {
+      "file": "u16.m4a",
+      "duration": 5.68,
+      "speakerLabel": "Speaker 3"
+    },
+    "u17": {
+      "file": "u17.m4a",
+      "duration": 5.72,
+      "speakerLabel": "Speaker 4"
+    },
+    "u18": {
+      "file": "u18.m4a",
+      "duration": 7.55,
+      "speakerLabel": "Speaker 1"
+    },
+    "u19": {
+      "file": "u19.m4a",
+      "duration": 4.63,
+      "speakerLabel": "Speaker 1"
+    },
+    "u20": {
+      "file": "u20.m4a",
+      "duration": 6.94,
+      "speakerLabel": "Speaker 2"
+    },
+    "u21": {
+      "file": "u21.m4a",
+      "duration": 7.44,
+      "speakerLabel": "Speaker 3"
+    },
+    "u22": {
+      "file": "u22.m4a",
+      "duration": 1.69,
+      "speakerLabel": "Speaker 4"
+    },
+    "u23": {
+      "file": "u23.m4a",
+      "duration": 10.65,
+      "speakerLabel": "Speaker 1"
+    },
+    "u24": {
+      "file": "u24.m4a",
+      "duration": 7.4,
+      "speakerLabel": "Speaker 2"
+    },
+    "u25": {
+      "file": "u25.m4a",
+      "duration": 6.9,
+      "speakerLabel": "Speaker 1"
+    },
+    "u26": {
+      "file": "u26.m4a",
+      "duration": 7.14,
+      "speakerLabel": "Speaker 1"
+    },
+    "u27": {
+      "file": "u27.m4a",
+      "duration": 6.47,
+      "speakerLabel": "Speaker 3"
+    },
+    "u28": {
+      "file": "u28.m4a",
+      "duration": 6.96,
+      "speakerLabel": "Speaker 2"
+    },
+    "u29": {
+      "file": "u29.m4a",
+      "duration": 3.75,
+      "speakerLabel": "Speaker 4"
+    },
+    "u30": {
+      "file": "u30.m4a",
+      "duration": 8.15,
+      "speakerLabel": "Speaker 1"
+    },
+    "u31": {
+      "file": "u31.m4a",
+      "duration": 5.88,
+      "speakerLabel": "Speaker 3"
+    },
+    "u32": {
+      "file": "u32.m4a",
+      "duration": 8.23,
+      "speakerLabel": "Speaker 1"
+    },
+    "u33": {
+      "file": "u33.m4a",
+      "duration": 2.73,
+      "speakerLabel": "Speaker 2"
+    },
+    "u34": {
+      "file": "u34.m4a",
+      "duration": 3.23,
+      "speakerLabel": "Speaker 1"
+    }
+  }
+}
