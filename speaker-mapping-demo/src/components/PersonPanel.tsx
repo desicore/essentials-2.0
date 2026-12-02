@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { participants } from '../data'
-import { assignmentName, otherLabelsFor, sameAssignment } from '../mapping'
+import { otherLabelsFor, sameAssignment } from '../mapping'
 import type { Assignment, Label, Mapping } from '../types'
 import { CheckIcon, PersonAvatar, SearchIcon, cls } from './ui'
 
@@ -200,5 +200,3 @@ export function PersonPanel({
     </div>
   )
 }
-
-export const selectionName = (a: Assignment | null) => assignmentName(a)

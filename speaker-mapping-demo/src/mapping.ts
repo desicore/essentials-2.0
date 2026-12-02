@@ -19,6 +19,34 @@ export function displayName(label: Label, mapping: Mapping): string {
   return assignmentName(mapping[label]) ?? label
 }
 
+/** "Dr. Maya Thompson, Jordan Lee, Speaker 3 (not named)": shared by the preview and the .docx. */
+export function participantsText(mapping: Mapping): string {
+  const names: string[] = []
+  for (const l of LABELS) {
+    const n = assignmentName(mapping[l])
+    if (n && !names.includes(n)) names.push(n)
+  }
+  const unmapped = LABELS.filter((l) => !mapping[l]).map((l) => `${l} (not named)`)
+  return [...names, ...unmapped].join(', ')
+}
+
+/** Escape user input for use inside a RegExp. */
+export const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/**
+ * Lines that match a transcript search: the text, or the name of the person
+ * the line's label is mapped to (so "Jordan" finds Speaker 2 once mapped).
+ */
+export function searchMatches(query: string, mapping: Mapping): Utterance[] {
+  const q = query.trim().toLowerCase()
+  if (!q) return []
+  return utterances.filter((u) => {
+    if (u.text.toLowerCase().includes(q)) return true
+    const name = assignmentName(mapping[u.speakerLabel])
+    return name !== null && name.toLowerCase().includes(q)
+  })
+}
+
 export function sameAssignment(a: Assignment | null, b: Assignment | null): boolean {
   if (!a || !b) return false
   if (a.kind === 'participant' && b.kind === 'participant') return a.id === b.id
